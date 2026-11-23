@@ -184,7 +184,7 @@ main {
 }
 
 .field { display: grid; gap: 4px; }
-.field > span { font-size: 14px; color: var(--steel); }
+.field > span, .field > label > span { font-size: 14px; color: var(--steel); }
 
 input:not([type="checkbox"]):not([type="file"]), select, textarea {
   width: 100%;

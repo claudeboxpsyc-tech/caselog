@@ -851,11 +851,51 @@ function openEdit(c) {
   $("#e-site").value = c.site || "";
   $("#e-notes").value = c.notes || "";
   $("#edit-error").textContent = "";
+  state.editProcDirty = false;
+  renderEditProcResults();
+  renderEditAttendingChips();
   $("#edit-dialog").showModal();
   // Most edits fill in a missing patient detail, so start there.
   if (!c.record_no && !c.initials) $("#e-record").focus();
   else if (c.age === null || c.age === undefined) $("#e-age").focus();
   else $("#edit-title").focus();
+}
+
+// Edit dialog: attending buttons, like on the Log screen (tap to add or take off).
+function renderEditAttendingChips() {
+  const current = attendingNames($("#e-attending").value);
+  const hidden = new Set(state.meta.hidden_attendings);
+  const names = state.meta.attendings.filter((n) => !hidden.has(n) || current.includes(n));
+  $("#e-attending-chips").replaceChildren(...names.map((n) => h("button", {
+    type: "button",
+    class: "chip",
+    "aria-pressed": String(current.includes(n)),
+    onclick: () => {
+      const now = attendingNames($("#e-attending").value);
+      $("#e-attending").value = (now.includes(n) ? now.filter((x) => x !== n) : [...now, n]).join(", ");
+      renderEditAttendingChips();
+    },
+  }, n)));
+}
+
+// Edit dialog: procedure search. Picking a result also sets its category and approach.
+function renderEditProcResults() {
+  const input = $("#e-procedure");
+  const list = $("#e-proc-results");
+  const found = state.editProcDirty ? searchProcedures(input.value) : [];
+  list.replaceChildren(...found.map((p) => h("li", {
+    role: "option",
+    onmousedown: (e) => e.preventDefault(), // keep the keyboard open
+    onclick: () => {
+      input.value = p.name;
+      $("#e-category").value = p.category;
+      if (p.approach) $("#e-approach").value = p.approach;
+      state.editProcDirty = false;
+      renderEditProcResults();
+    },
+  }, h("span", {}, p.name), h("small", {}, state.catByKey[p.category].en))));
+  list.hidden = !found.length;
+  input.setAttribute("aria-expanded", String(found.length > 0));
 }
 
 function setEditRole(role) {
@@ -1502,6 +1542,16 @@ function bind() {
       toast(ex.message);
     }
   });
+  $("#e-procedure").addEventListener("focus", (e) => e.target.select()); // typing replaces the old name
+  $("#e-procedure").addEventListener("input", () => {
+    state.editProcDirty = true;
+    renderEditProcResults();
+  });
+  $("#e-procedure").addEventListener("blur", () => setTimeout(() => {
+    state.editProcDirty = false;
+    renderEditProcResults();
+  }, 150));
+  $("#e-attending").addEventListener("input", renderEditAttendingChips);
   $("#e-procedure").addEventListener("change", (e) => {
     const p = state.procedures.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase());
     if (p) {

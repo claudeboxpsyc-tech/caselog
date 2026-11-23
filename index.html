@@ -442,8 +442,12 @@
     <form id="edit-form" class="dialog-body" method="dialog" novalidate>
       <h2 id="edit-title" tabindex="-1">Edit case</h2>
       <label class="field"><span>Date</span><input type="date" id="e-date" required></label>
-      <label class="field"><span>Procedure</span>
-        <input id="e-procedure" list="all-procedures" autocomplete="off" maxlength="120" required></label>
+      <div class="field search"><label for="e-procedure"><span>Procedure</span></label>
+        <input id="e-procedure" autocomplete="off" maxlength="120" required enterkeyhint="done"
+               placeholder="Type to search, or enter a new name" role="combobox" aria-autocomplete="list"
+               aria-expanded="false" aria-controls="e-proc-results">
+        <ul id="e-proc-results" class="results" role="listbox" hidden></ul>
+      </div>
       <datalist id="all-procedures"></datalist>
       <label class="field"><span>Syllabus category</span><select id="e-category"></select></label>
       <label class="field"><span>Also done in this operation (one per line, not counted)</span>
@@ -465,7 +469,10 @@
         <label class="field"><span>Initials</span><input id="e-initials" autocapitalize="characters" maxlength="10"></label>
         <label class="field"><span>Age</span><input id="e-age" inputmode="decimal" maxlength="5"></label>
       </div>
-      <label class="field"><span>Attending</span><input id="e-attending" list="attending-list" maxlength="200" placeholder="More than one: separate with commas"></label>
+      <div class="field"><label for="e-attending"><span>Attending</span></label>
+        <div id="e-attending-chips" class="chips"></div>
+        <input id="e-attending" maxlength="200" autocomplete="off" placeholder="Tap names above, or type (commas between names)">
+      </div>
       <label class="field"><span>Department or hospital</span><input id="e-site" list="site-list" maxlength="80"></label>
       <label class="field"><span>Notes</span><textarea id="e-notes" rows="2" maxlength="500"></textarea></label>
       <p class="error" id="edit-error" role="alert"></p>
