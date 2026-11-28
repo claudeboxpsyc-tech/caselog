@@ -530,8 +530,13 @@
   <dialog id="show-dialog" aria-labelledby="show-title">
     <div class="dialog-body">
       <h2 id="show-title">Pair your other device</h2>
-      <p>On your other device, open Case Log, go to More, tap <b>Pair with my other device</b>, and scan this code.
-        On a computer without a camera, copy the code below and paste it there instead.</p>
+      <p><b>1.</b> Open Case Log on your other device, at this address:</p>
+      <div class="app-link">
+        <a id="app-link" href="#" target="_blank" rel="noopener"></a>
+        <button type="button" class="btn" id="copy-link">Copy link</button>
+      </div>
+      <p><b>2.</b> There, go to More, tap <b>Pair with my other device</b>, and scan this code. On a computer
+        without a camera, copy the code below and paste it there instead.</p>
       <canvas id="qr-canvas" class="qr" aria-label="Pairing QR code"></canvas>
       <label class="field"><span>Pairing code</span>
         <input id="pair-code" readonly></label>

@@ -1759,6 +1759,18 @@ function bind() {
       $("#pair-code").select();
     }
   });
+  // The app's own address, without any pairing code, for opening it on the other device.
+  const appUrl = location.origin + location.pathname;
+  $("#app-link").href = appUrl;
+  $("#app-link").textContent = appUrl.replace(/^https?:\/\//, "");
+  $("#copy-link").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(appUrl);
+      toast("Link copied. Send it to your other device.");
+    } catch (_) {
+      toast(appUrl);
+    }
+  });
   $("#show-close").addEventListener("click", () => $("#show-dialog").close());
   $("#cat-close").addEventListener("click", () => $("#cat-dialog").close());
   $("#join-form").addEventListener("submit", (e) => {
