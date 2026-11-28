@@ -682,6 +682,16 @@ function categoryRow(cat, p) {
     countText = [h("b", {}, p.cols.total), h("span", {}, " logged")];
   }
 
+  // A slim bar for each extra requirement inside the category (in children, laparoscopic...).
+  const subBars = p.sub.map((s) => {
+    const fill = h("i", {});
+    requestAnimationFrame(() => (fill.style.width = `${Math.min(100, (s.done / s.n) * 100)}%`));
+    return h("div", { class: `subtrack${s.done >= s.n ? " ok" : ""}` },
+      h("span", { class: "subtrack-label" }, capitalize(s.en)),
+      h("div", { class: "subbar", role: "img", "aria-label": `${s.en}: ${s.done} of ${s.n}` }, fill),
+      h("span", { class: "subtrack-count" }, h("b", {}, s.done), ` / ${s.n}`));
+  });
+
   const meta = [];
   for (const col of syl.columns) {
     const n = t[col.key];
@@ -689,21 +699,19 @@ function categoryRow(cat, p) {
     const done = p.cols[col.key] || 0;
     meta.push(h("span", { class: done >= n ? "ok" : "short" }, `${col.short} ${done} of ${n}`));
   }
-  for (const s of p.sub) {
-    meta.push(h("span", { class: s.done >= s.n ? "ok" : "short" }, `${capitalize(s.en)} ${s.done} of ${s.n}`));
-  }
   if (optional) meta.push(h("span", {}, "Not required"));
   else meta.push(h("span", { class: left ? null : "ok" }, left ? `${plural(left, "more case", "more cases")} needed` : "Target met"));
 
   return h("button", {
     type: "button",
     class: `cat${left || optional ? "" : " done"}${optional ? " optional" : ""}`,
-    onclick: () => showCasesFor(cat.key),
+    onclick: () => openCategory(cat, p),
   },
   h("div", { class: "cat-head" },
     h("span", { class: "cat-name" }, cat.no ? `${cat.no}. ${cat.en}` : cat.en, he(cat.he)),
     h("span", { class: "cat-count" }, ...countText)),
   optional ? null : bar,
+  ...subBars,
   h("p", { class: "cat-meta" }, ...meta));
 }
 
@@ -745,7 +753,7 @@ function caseRow(c) {
   return h("li", {},
     h("button", {
       type: "button",
-      class: "case",
+      class: `case${warn.length ? " incomplete" : ""}`,
       onclick: () => openEdit(c),
     },
     h("span", { class: "case-title" }, c.procedure),
@@ -822,6 +830,44 @@ function renderSortRow() {
     b.setAttribute("aria-label", `Sort by ${SORT_LABELS[b.dataset.sort].toLowerCase()}` +
       (on ? `, ${SORT_DIRS[b.dataset.sort][c.dir]}. Tap to reverse.` : ""));
   }
+}
+
+// What the syllabus says about a category: its text, the targets, and which procedures count.
+function openCategory(cat, p) {
+  const syl = state.meta.syllabus;
+  $("#cat-title").replaceChildren(cat.no ? `${cat.no}. ${cat.en}` : cat.en);
+  const rows = [];
+  for (const col of syl.columns) {
+    const n = cat.targets[col.key];
+    if (n) rows.push([col.en, p.cols[col.key] || 0, n]);
+  }
+  for (const s of p.sub) rows.push([`Of which ${s.en}${s.primary_only ? " (as primary)" : ""}`, s.done, s.n]);
+  const procs = state.procedures.filter((x) => x.category === cat.key).map((x) => x.name);
+  const notes = [];
+  if (p.sub.some((s) => s.kind === "children")) notes.push(`"In children" counts patients under ${syl.child_age_limit}, so it needs the age.`);
+  if (p.sub.some((s) => s.kind === "minimally_invasive")) notes.push("Laparoscopic and robotic cases count as minimally invasive.");
+  if (p.sub.some((s) => s.kind === "lap")) notes.push("Robotic cases count as laparoscopic.");
+  if (p.sub.some((s) => s.kind === "tag")) notes.push("Recurrent, acute or trauma cases count when logged under those procedure names.");
+  $("#cat-body").replaceChildren(
+    h("p", { class: "cat-he", lang: "he", dir: "rtl" }, cat.he),
+    cat.detail ? h("div", {}, h("h3", {}, "From the syllabus"), h("p", { lang: "he", dir: "rtl" }, cat.detail)) : null,
+    h("div", {}, h("h3", {}, "Required"),
+      rows.length
+        ? h("table", {}, h("tbody", {}, ...rows.map(([label, done, n]) => h("tr", { class: done >= n ? "ok" : null },
+          h("th", { scope: "row" }, label), h("td", {}, `${done} / ${n}`)))))
+        : h("p", {}, "Not required. Cases here are listed but have no target."),
+      ...notes.map((n) => h("p", { class: "muted" }, n))),
+    h("div", {}, h("h3", {}, "Procedures that count here"),
+      procs.length ? h("ul", {}, ...procs.map((n) => h("li", {}, n))) : h("p", {}, "None listed."),
+      h("p", { class: "muted" }, "Anything else you log under this category counts too: choose the category when you add a new procedure name.")));
+  $("#cat-cases").textContent = p.cols.total ? `Show my ${plural(p.cols.total, "case", "cases")}` : "No cases yet";
+  $("#cat-cases").disabled = !p.cols.total;
+  $("#cat-cases").onclick = () => {
+    $("#cat-dialog").close();
+    showCasesFor(cat.key);
+  };
+  $("#cat-dialog").showModal();
+  $("#cat-title").focus();
 }
 
 function showCasesFor(key) {
@@ -1017,6 +1063,24 @@ function currentCounts() {
   return Object.fromEntries(state.progress.categories.map((c) => [c.key, cloneCounts(c)]));
 }
 
+function confirmMissing(lacks) {
+  const d = $("#confirm-dialog");
+  $("#confirm-text").textContent = `This case has no ${lacks.join(" and no ")}. The IMA list needs a record number ` +
+    "or initials, plus the age. You can add them later in Cases, where the case stays marked in red until you do.";
+  return new Promise((resolve) => {
+    const done = (v) => {
+      $("#confirm-yes").onclick = $("#confirm-no").onclick = d.onclose = null;
+      if (d.open) d.close();
+      resolve(v);
+    };
+    $("#confirm-yes").onclick = () => done(true);
+    $("#confirm-no").onclick = () => done(false);
+    d.onclose = () => done(false);
+    d.showModal();
+    $("#confirm-no").focus();
+  });
+}
+
 async function saveCase(e) {
   e.preventDefault();
   if (!state.picked.length) {
@@ -1038,6 +1102,15 @@ async function saveCase(e) {
   const date = caseDate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     toast("Choose a date.");
+    return;
+  }
+  // The IMA list needs a record number or initials, plus age: ask before saving without them.
+  const lacks = [];
+  if (!patient.record_no && !patient.initials) lacks.push("record number or initials");
+  if (!patient.age) lacks.push("age");
+  const patientNeeded = countedPicks().some((p) => !(state.catByKey[p.category] || {}).no_patient);
+  if (lacks.length && patientNeeded && !(await confirmMissing(lacks))) {
+    $(!patient.record_no && !patient.initials ? "#f-record" : "#f-age").focus();
     return;
   }
   const counted = countedPicks();
@@ -1583,6 +1656,7 @@ function bind() {
     }
   });
   $("#show-close").addEventListener("click", () => $("#show-dialog").close());
+  $("#cat-close").addEventListener("click", () => $("#cat-dialog").close());
   $("#join-form").addEventListener("submit", (e) => {
     e.preventDefault();
     join($("#join-input").value);

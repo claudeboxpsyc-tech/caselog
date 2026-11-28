@@ -787,3 +787,28 @@ dialog::backdrop { background: rgba(13, 25, 29, 0.55); }
 .chip-hidden { opacity: 0.5; }
 .attending-edit { align-self: flex-start; min-height: 36px; padding: 0 4px; text-decoration: underline; }
 #attending-edit-hint { margin: 0; }
+
+/* Cases missing patient details */
+.case.incomplete { border-left: 4px solid var(--danger); padding-left: 10px; }
+.case.incomplete .warn { color: var(--danger); }
+
+/* Extra requirements inside a category */
+.subtrack { display: grid; grid-template-columns: minmax(84px, auto) 1fr auto; gap: 8px; align-items: center; margin: 2px 0 6px; font-size: 14px; color: var(--steel); }
+.subbar { position: relative; height: 8px; border-radius: 3px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.subbar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--amber); }
+.subtrack.ok .subbar i { background: var(--drape); }
+.subtrack-count b { color: var(--ink); }
+.subtrack.ok .subtrack-count b { color: var(--drape); }
+.legend .k-sub { background: var(--amber); height: 8px; }
+@media (prefers-reduced-motion: no-preference) { .subbar i { transition: width 400ms ease-out; } }
+
+/* Category details */
+.cat-info { display: grid; gap: 14px; }
+.cat-info h3 { font-size: 15px; margin: 0 0 4px; color: var(--steel); }
+.cat-info p { margin: 0 0 4px; }
+.cat-info .cat-he { font-size: 17px; color: var(--steel); }
+.cat-info table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cat-info th, .cat-info td { text-align: start; font-weight: 400; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cat-info td { text-align: end; font-weight: 700; white-space: nowrap; }
+.cat-info tr.ok td { color: var(--drape); }
+.cat-info ul { margin: 0 0 6px; padding-inline-start: 20px; }

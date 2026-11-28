@@ -46,6 +46,22 @@
           </fieldset>
 
           <fieldset class="block">
+            <legend>Patient</legend>
+            <div class="row3">
+              <label class="field"><span>Record no.</span>
+                <input id="f-record" inputmode="numeric" autocomplete="off" maxlength="40">
+              </label>
+              <label class="field"><span>Initials</span>
+                <input id="f-initials" autocapitalize="characters" autocomplete="off" maxlength="10">
+              </label>
+              <label class="field"><span>Age</span>
+                <input id="f-age" inputmode="decimal" autocomplete="off" maxlength="5">
+              </label>
+            </div>
+            <p class="hint">The IMA list needs a record number or initials, plus age. No names or ID numbers.</p>
+          </fieldset>
+
+          <fieldset class="block">
             <legend>Procedures</legend>
             <div class="role-line">
               <span>You were</span>
@@ -62,22 +78,6 @@
             <ul id="picked" class="picked" aria-label="Procedures in this operation"></ul>
             <p class="hint" id="picked-hint" hidden>One operation, logged once. It counts as the most significant
               procedure whose syllabus target isn't met yet; the others are listed with it.</p>
-          </fieldset>
-
-          <fieldset class="block">
-            <legend>Patient</legend>
-            <div class="row3">
-              <label class="field"><span>Record no.</span>
-                <input id="f-record" inputmode="numeric" autocomplete="off" maxlength="40">
-              </label>
-              <label class="field"><span>Initials</span>
-                <input id="f-initials" autocapitalize="characters" autocomplete="off" maxlength="10">
-              </label>
-              <label class="field"><span>Age</span>
-                <input id="f-age" inputmode="decimal" autocomplete="off" maxlength="5">
-              </label>
-            </div>
-            <p class="hint">The IMA list needs a record number or initials, plus age. No names or ID numbers.</p>
           </fieldset>
 
           <fieldset class="block">
@@ -132,6 +132,7 @@
           <span><i class="k-primary"></i>Primary</span>
           <span><i class="k-assist"></i>Assistant</span>
           <span><i class="k-target"></i>Primary target</span>
+          <span><i class="k-sub"></i>Extra requirement (e.g. in children)</span>
         </p>
         <div id="board"></div>
         <div id="overall-targets"></div>
@@ -484,6 +485,32 @@
         </div>
       </div>
     </form>
+  </dialog>
+
+  <!-- Save without patient details? -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-body">
+      <h2 id="confirm-title" tabindex="-1">Save without patient details?</h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <div class="right">
+          <button type="button" class="btn" id="confirm-yes">Save anyway</button>
+          <button type="button" class="btn primary" id="confirm-no">Go back and add</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- What a syllabus category covers -->
+  <dialog id="cat-dialog" aria-labelledby="cat-title">
+    <div class="dialog-body">
+      <h2 id="cat-title" tabindex="-1"></h2>
+      <div id="cat-body" class="cat-info"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="cat-cases"></button>
+        <div class="right"><button type="button" class="btn primary" id="cat-close">Close</button></div>
+      </div>
+    </div>
   </dialog>
 
   <!-- Show the pairing code -->
