@@ -38,10 +38,8 @@
             <div class="seg" id="date-seg">
               <button type="button" data-date="today" aria-pressed="true">Today</button>
               <button type="button" data-date="yesterday" aria-pressed="false">Yesterday</button>
-              <label class="seg-other" id="date-other">
-                <span id="date-other-text">Other day</span>
-                <input type="date" id="log-date" aria-label="Choose another day">
-              </label>
+              <button type="button" class="seg-other" id="date-other" data-date="" aria-pressed="false">
+                <span id="date-other-text">Other day</span></button>
             </div>
           </fieldset>
 
@@ -442,7 +440,7 @@
   <dialog id="edit-dialog" aria-labelledby="edit-title">
     <form id="edit-form" class="dialog-body" method="dialog" novalidate>
       <h2 id="edit-title" tabindex="-1">Edit case</h2>
-      <label class="field"><span>Date</span><input type="date" id="e-date" required></label>
+      <div class="field"><span>Date</span><button type="button" class="date-btn" id="e-date" value=""></button></div>
       <div class="field search"><label for="e-procedure"><span>Procedure</span></label>
         <input id="e-procedure" autocomplete="off" maxlength="120" required enterkeyhint="done"
                placeholder="Type to search, or enter a new name" role="combobox" aria-autocomplete="list"
@@ -485,6 +483,21 @@
         </div>
       </div>
     </form>
+  </dialog>
+
+  <!-- Choose a date: year, month, day -->
+  <dialog id="date-dialog" aria-labelledby="date-title">
+    <div class="dialog-body datepick">
+      <h2 id="date-title" tabindex="-1">Choose a date</h2>
+      <div>
+        <h3>Year</h3>
+        <div class="chips" id="dp-years"></div>
+        <button type="button" class="btn quiet dp-more" id="dp-more">Earlier years or a future date</button>
+      </div>
+      <div><h3>Month</h3><div class="dp-months" id="dp-months"></div></div>
+      <div><h3>Day</h3><div class="dp-days" id="dp-days"></div></div>
+      <div class="dialog-actions"><div class="right"><button type="button" class="btn" id="dp-cancel">Cancel</button></div></div>
+    </div>
   </dialog>
 
   <!-- Save without patient details? -->

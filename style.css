@@ -817,3 +817,17 @@ dialog::backdrop { background: rgba(13, 25, 29, 0.55); }
 .case.dupe { border-left: 4px solid var(--amber); padding-left: 10px; }
 .case.incomplete.dupe { border-left-color: var(--danger); }
 .case .dupe-note { color: var(--amber); font-weight: 700; }
+
+/* Date picker */
+.datepick h3 { font-size: 14px; font-weight: 400; color: var(--steel); margin: 0 0 6px; }
+.datepick .chips { max-height: 170px; overflow-y: auto; }
+.dp-more { min-height: 36px; padding: 0 4px; text-decoration: underline; margin-top: 4px; }
+.dp-months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.dp-months .chip { padding: 8px 0; text-align: center; min-height: 40px; }
+.dp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dp-wd { text-align: center; font-size: 13px; color: var(--steel); }
+.dp-day { min-height: 40px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); cursor: pointer; font-variant-numeric: tabular-nums; }
+.dp-day.today { border-color: var(--drape); font-weight: 700; }
+.dp-day[aria-pressed="true"] { background: var(--drape); border-color: var(--drape); color: var(--on-drape); font-weight: 700; }
+.dp-day:disabled, .dp-months .chip:disabled { opacity: 0.35; cursor: default; }
+.date-btn { min-height: 48px; width: 100%; text-align: start; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); cursor: pointer; font: inherit; }

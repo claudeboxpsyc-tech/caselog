@@ -514,10 +514,89 @@ function setDate(mode) {
   $$("#date-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.date === mode)));
   const other = mode !== "today" && mode !== "yesterday";
   $("#date-other").classList.toggle("on", other);
+  $("#date-other").setAttribute("aria-pressed", String(other));
   $("#date-other-text").textContent = other
-    ? new Date(mode + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+    ? new Date(mode + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short",
+      ...(mode.slice(0, 4) === todayISO().slice(0, 4) ? {} : { year: "numeric" }) })
     : "Other day";
-  if (!other) $("#log-date").value = "";
+}
+
+/* date picker: year, then month, then day */
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DP_YEARS_BACK = 6; // a residency; older years and future dates are behind "Earlier years or a future date"
+const dp = { year: 0, month: 0, picked: "", wide: false, resolve: null };
+
+// Opens the picker on `iso` (or today). Resolves with the chosen date, or null if cancelled.
+function pickDate(iso) {
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso : todayISO();
+  const nowYear = Number(todayISO().slice(0, 4));
+  dp.picked = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso : "";
+  dp.year = Number(start.slice(0, 4));
+  dp.month = Number(start.slice(5, 7));
+  dp.wide = dp.year > nowYear || dp.year < nowYear - DP_YEARS_BACK || start > todayISO();
+  renderDatePicker();
+  const d = $("#date-dialog");
+  return new Promise((resolve) => {
+    dp.resolve = (v) => {
+      dp.resolve = null;
+      d.onclose = null;
+      if (d.open) d.close();
+      resolve(v);
+    };
+    d.onclose = () => dp.resolve && dp.resolve(null);
+    d.showModal();
+    $("#date-title").focus();
+  });
+}
+
+function renderDatePicker() {
+  const today = todayISO();
+  const nowYear = Number(today.slice(0, 4));
+  const nowMonth = Number(today.slice(5, 7));
+  const years = [];
+  if (dp.wide) years.push(nowYear + 1);
+  for (let y = nowYear; y >= nowYear - (dp.wide ? 40 : DP_YEARS_BACK); y--) years.push(y);
+  $("#dp-years").replaceChildren(...years.map((y) => h("button", {
+    type: "button", class: "chip", "aria-pressed": String(y === dp.year),
+    onclick: () => {
+      dp.year = y;
+      if (!dp.wide && y === nowYear && dp.month > nowMonth) dp.month = nowMonth;
+      renderDatePicker();
+    },
+  }, y)));
+  $("#dp-more").hidden = dp.wide;
+  $("#dp-months").replaceChildren(...MONTHS.map((name, i) => {
+    const future = !dp.wide && dp.year === nowYear && i + 1 > nowMonth;
+    return h("button", {
+      type: "button", class: "chip", "aria-pressed": String(i + 1 === dp.month), disabled: future,
+      onclick: () => {
+        dp.month = i + 1;
+        renderDatePicker();
+      },
+    }, name);
+  }));
+  const pad = (n) => String(n).padStart(2, "0");
+  const first = new Date(dp.year, dp.month - 1, 1).getDay(); // week starts on Sunday
+  const count = new Date(dp.year, dp.month, 0).getDate();
+  const cells = ["S", "M", "T", "W", "T", "F", "S"].map((d) => h("span", { class: "dp-wd", "aria-hidden": "true" }, d));
+  for (let i = 0; i < first; i++) cells.push(h("span", {}));
+  for (let day = 1; day <= count; day++) {
+    const iso = `${dp.year}-${pad(dp.month)}-${pad(day)}`;
+    cells.push(h("button", {
+      type: "button", class: `dp-day${iso === today ? " today" : ""}`, "aria-pressed": String(iso === dp.picked),
+      disabled: !dp.wide && iso > today,
+      "aria-label": `${day} ${MONTHS[dp.month - 1]} ${dp.year}`,
+      onclick: () => dp.resolve && dp.resolve(iso),
+    }, day));
+  }
+  $("#dp-days").replaceChildren(...cells);
+}
+
+function setEditDate(iso) {
+  const b = $("#e-date");
+  b.value = iso;
+  b.textContent = new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
 /* search */
@@ -887,7 +966,7 @@ function showCasesFor(key) {
 
 function openEdit(c) {
   state.editing = c;
-  $("#e-date").value = c.date;
+  setEditDate(c.date);
   $("#e-procedure").value = c.procedure;
   $("#e-category").value = c.category;
   $("#e-also").value = alsoNames(c).join("\n");
@@ -1514,15 +1593,20 @@ function bind() {
     const b = e.target.closest("button[data-role]");
     if (b) setRole(b.dataset.role);
   });
-  $$("#date-seg button").forEach((b) => b.addEventListener("click", () => setDate(b.dataset.date)));
-  $("#log-date").addEventListener("change", (e) => {
-    if (e.target.value) setDate(e.target.value);
-    else setDate("today");
+  $$("#date-seg button[data-date='today'], #date-seg button[data-date='yesterday']")
+    .forEach((b) => b.addEventListener("click", () => setDate(b.dataset.date)));
+  $("#date-other").addEventListener("click", async () => {
+    const iso = await pickDate(state.date === "today" || state.date === "yesterday" ? "" : state.date);
+    if (iso) setDate(iso);
   });
-  $("#log-date").addEventListener("click", (e) => {
-    try {
-      if (e.target.showPicker) e.target.showPicker();
-    } catch (_) { /* the native control opens on its own */ }
+  $("#e-date").addEventListener("click", async () => {
+    const iso = await pickDate($("#e-date").value);
+    if (iso) setEditDate(iso);
+  });
+  $("#dp-cancel").addEventListener("click", () => dp.resolve && dp.resolve(null));
+  $("#dp-more").addEventListener("click", () => {
+    dp.wide = true;
+    renderDatePicker();
   });
   const search = $("#proc-search");
   search.addEventListener("input", () => {
