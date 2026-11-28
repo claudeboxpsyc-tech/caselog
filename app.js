@@ -745,6 +745,7 @@ function caseRow(c) {
   if (!noAge) parts.push(`age ${Number(c.age)}`);
   if (c.attending) parts.push(`with ${c.attending}`);
   const line2 = capitalize(parts.join(", "));
+  const dupe = state.dupes && state.dupes.has(c.uid);
   const warn = [];
   if (!(cat && cat.no_patient)) {
     if (!c.record_no && !c.initials) warn.push("record no. or initials");
@@ -753,7 +754,7 @@ function caseRow(c) {
   return h("li", {},
     h("button", {
       type: "button",
-      class: `case${warn.length ? " incomplete" : ""}`,
+      class: `case${warn.length ? " incomplete" : ""}${dupe ? " dupe" : ""}`,
       onclick: () => openEdit(c),
     },
     h("span", { class: "case-title" }, c.procedure),
@@ -761,7 +762,8 @@ function caseRow(c) {
     h("span", { class: "case-sub" }, cat ? cat.en : c.category),
     alsoNames(c).length ? h("span", { class: "case-sub" }, `Also: ${alsoNames(c).join(", ")}`) : null,
     h("span", { class: "case-sub" }, line2,
-      warn.length ? h("span", { class: "warn" }, `${line2 ? ". " : ""}Missing ${warn.join(" and ")}`) : null)));
+      warn.length ? h("span", { class: "warn" }, `${line2 ? ". " : ""}Missing ${warn.join(" and ")}`) : null),
+    dupe ? h("span", { class: "case-sub dupe-note" }, "Possible duplicate: same day, procedure and patient as another case") : null));
 }
 
 function caseAsPrimary(c) {
@@ -775,6 +777,7 @@ function alsoNames(c) {
 
 function renderCases() {
   const c = state.cases;
+  state.dupes = L.duplicateUids();
   const box = $("#cases-list");
   box.replaceChildren();
   $("#cases-count").textContent = `${plural(c.total, "case", "cases")}${c.q || c.incomplete || c.category ? " match" : " logged"}`;
@@ -1063,10 +1066,12 @@ function currentCounts() {
   return Object.fromEntries(state.progress.categories.map((c) => [c.key, cloneCounts(c)]));
 }
 
-function confirmMissing(lacks) {
+// Ask before saving. Resolves true for "save anyway".
+function ask(title, text, backLabel) {
   const d = $("#confirm-dialog");
-  $("#confirm-text").textContent = `This case has no ${lacks.join(" and no ")}. The IMA list needs a record number ` +
-    "or initials, plus the age. You can add them later in Cases, where the case stays marked in red until you do.";
+  $("#confirm-title").textContent = title;
+  $("#confirm-text").textContent = text;
+  $("#confirm-no").textContent = backLabel;
   return new Promise((resolve) => {
     const done = (v) => {
       $("#confirm-yes").onclick = $("#confirm-no").onclick = d.onclose = null;
@@ -1080,6 +1085,10 @@ function confirmMissing(lacks) {
     $("#confirm-no").focus();
   });
 }
+
+const confirmMissing = (lacks) => ask("Save without patient details?",
+  `This case has no ${lacks.join(" and no ")}. The IMA list needs a record number or initials, plus the age. ` +
+  "You can add them later in Cases, where the case stays marked in red until you do.", "Go back and add");
 
 async function saveCase(e) {
   e.preventDefault();
@@ -1112,6 +1121,17 @@ async function saveCase(e) {
   if (lacks.length && patientNeeded && !(await confirmMissing(lacks))) {
     $(!patient.record_no && !patient.initials ? "#f-record" : "#f-age").focus();
     return;
+  }
+  // The same operation logged twice? Same day, same procedure, same patient.
+  const dupes = countedPicks().filter((p) => L.findDuplicates({ date, procedure: p.name, ...patient }).length);
+  if (dupes.length) {
+    const who = patient.record_no ? `record no. ${patient.record_no}` : `patient ${patient.initials}`;
+    const day = formatDay(date);
+    const when = /^(today|yesterday)$/i.test(day) ? day.toLowerCase() : `on ${day}`;
+    const ok = await ask("Already logged?",
+      `You already logged ${dupes.map((p) => p.name).join(" and ")} ${when} for ${who}. ` +
+      "If this is the same operation, don't save it again.", "Don't save");
+    if (!ok) return;
   }
   const counted = countedPicks();
   const main = counted[0];

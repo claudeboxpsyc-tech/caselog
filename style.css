@@ -812,3 +812,8 @@ dialog::backdrop { background: rgba(13, 25, 29, 0.55); }
 .cat-info td { text-align: end; font-weight: 700; white-space: nowrap; }
 .cat-info tr.ok td { color: var(--drape); }
 .cat-info ul { margin: 0 0 6px; padding-inline-start: 20px; }
+
+/* Possible duplicates */
+.case.dupe { border-left: 4px solid var(--amber); padding-left: 10px; }
+.case.incomplete.dupe { border-left-color: var(--danger); }
+.case .dupe-note { color: var(--amber); font-weight: 700; }

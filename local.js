@@ -406,6 +406,45 @@ const view = (r) => ({ ...r, id: r.uid });
 
 export const SORTS = ["date", "procedure", "category", "role", "attending"];
 
+// Two cases look like the same operation logged twice: same day, same procedure, same patient.
+// The patient matches on record number, or on initials and age when a record number is missing.
+// Cases with no patient details aren't compared (ten clinic cystoscopies in a day are normal).
+const norm = (v) => String(v ?? "").trim().toLowerCase();
+function samePatient(a, b) {
+  if (a.record_no && b.record_no) return norm(a.record_no) === norm(b.record_no);
+  if (!a.initials || !b.initials || norm(a.initials) !== norm(b.initials)) return false;
+  const age = (x) => (x.age === null || x.age === undefined || x.age === "" ? null : Number(x.age));
+  return age(a) === null || age(b) === null || age(a) === age(b);
+}
+const sameOperation = (a, b) => a.date === b.date && norm(a.procedure) === norm(b.procedure) && samePatient(a, b);
+
+// Cases already saved that match a case about to be saved.
+export function findDuplicates(c) {
+  return live().filter((x) => x.uid !== c.uid && sameOperation(x, c));
+}
+
+// The uids of every saved case that has a look-alike.
+export function duplicateUids() {
+  const out = new Set();
+  const groups = new Map();
+  for (const c of live()) {
+    const k = `${c.date}|${norm(c.procedure)}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(c);
+  }
+  for (const g of groups.values()) {
+    for (let i = 0; i < g.length; i++) {
+      for (let j = i + 1; j < g.length; j++) {
+        if (sameOperation(g[i], g[j])) {
+          out.add(g[i].uid);
+          out.add(g[j].uid);
+        }
+      }
+    }
+  }
+  return out;
+}
+
 export function listCases({ q = "", incomplete = false, category = "", sort = "date", dir = "desc", limit = 100, offset = 0 } = {}) {
   q = q.trim().toLowerCase();
   let rows = live();
