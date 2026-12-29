@@ -555,11 +555,16 @@ input::placeholder, textarea::placeholder { color: var(--steel); opacity: 0.8; }
 }
 
 .day {
-  margin: 18px 0 6px;
-  font-size: 14px;
-  color: var(--steel);
+  margin: 26px 0 4px;
+  padding: 8px 12px;
+  font-size: 17px;
+  color: var(--ink);
   font-weight: 700;
+  background: var(--drape-wash);
+  border-left: 4px solid var(--drape);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
 }
+.day:first-child { margin-top: 12px; }
 .case-list { list-style: none; margin: 0; padding: 0; }
 .case {
   width: 100%;
