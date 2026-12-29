@@ -669,6 +669,12 @@ export const SYLLABUS = {
    "weight": 12
   },
   {
+   "name": "Inguinal hernia repair, pediatric (urology)",
+   "category": "scrotal",
+   "approach": "open",
+   "weight": 50
+  },
+  {
    "name": "Inguinal hernia repair, open",
    "category": "gs_groin",
    "approach": "open",
